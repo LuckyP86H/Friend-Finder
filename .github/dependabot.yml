@@ -1,0 +1,24 @@
+version: 2
+updates:
+  # Updates pyproject.toml and uv.lock. The Worker's own lock, pylock.toml, is refreshed
+  # with `uv run pywrangler sync --upgrade`.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

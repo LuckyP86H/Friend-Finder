@@ -1,26 +1,16 @@
 {
-  "name": "friendfinder",
-  "version": "1.0.0",
-  "description": "An app that will locate friends who share similar interests with you.",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/LuckyP86H/Friend-Finder.git"
-  },
-  "author": "Steve Marshall",
+  "name": "friend-finder",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Wrangler and the commands that need it. The app is Python: see pyproject.toml.",
+  "author": "Paul Xu",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/LuckyP86H/Friend-Finder/issues"
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   },
-  "homepage": "https://github.com/LuckyP86H/Friend-Finder#readme",
-  "dependencies": {
-    "body-parser": "^2.4.0",
-    "express": "^5.3.0",
-    "fs": "0.0.1-security",
-    "mysql": "^2.18.0",
-    "path": "^0.12.7"
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && uv run pywrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && uv run pywrangler deploy",
+    "preview": "uv run pywrangler preview"
   }
 }

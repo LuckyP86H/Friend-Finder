@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fbf8f3;
+  --card: #ffffff;
+  --text: #1f1b16;
+  --muted: #5f574c;
+  --accent: #9a3b12;
+  --accent-text: #ffffff;
+  --line: #d8d0c4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17140f;
+    --card: #221e17;
+    --text: #f3eee6;
+    --muted: #b9b0a3;
+    --accent: #ffab7a;
+    --accent-text: #24120a;
+    --line: #443d32;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+header, main, footer { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+header a { font-weight: 700; text-decoration: none; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 0.875rem; }
+h1 { line-height: 1.2; }
+.muted { color: var(--muted); }
+.error { border: 2px solid var(--accent); border-radius: 0.5rem; padding: 0.75rem; }
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.row input { flex: 1; min-width: 12rem; }
+label, legend { font-weight: 600; }
+input:not([type="radio"]), button {
+  font: inherit; padding: 0.6rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--line);
+}
+input:not([type="radio"]) { background: var(--card); color: var(--text); }
+button { background: var(--accent); color: var(--accent-text); border-color: var(--accent); cursor: pointer; }
+button.quiet { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.6; cursor: wait; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+fieldset, .card { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); margin: 0 0 1rem; padding: 0.75rem 1rem; }
+legend { float: left; width: 100%; margin-bottom: 0.5rem; }
+legend + * { clear: both; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choices label { display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.choices label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+ol, ul { list-style: none; padding: 0; }
+li { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); margin-bottom: 0.5rem; padding: 0.75rem 1rem; }
+li meter { width: 100%; }
+summary { cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th, td { text-align: left; padding: 0.35rem; border-top: 1px solid var(--line); vertical-align: top; }
+td + td, th + th { text-align: center; width: 4rem; }
+tr.apart { font-weight: 700; }

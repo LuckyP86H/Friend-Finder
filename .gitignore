@@ -1,2 +1,12 @@
-# Dependency directories
-/node_modules
+node_modules/
+.venv/
+.venv-workers/
+python_modules/
+.wrangler/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+test-results/
+.dev.vars
+.DS_Store

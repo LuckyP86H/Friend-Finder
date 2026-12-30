@@ -1,0 +1,41 @@
+[project]
+name = "friend-finder"
+version = "2.0.0"
+description = "Private compatibility circles: a FastAPI app on Cloudflare Python Workers and D1."
+authors = [{ name = "Paul Xu" }]
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = ["fastapi"]
+
+[dependency-groups]
+dev = [
+    "axe-playwright-python",
+    "httpx",
+    "mypy",
+    "pytest",
+    "pytest-playwright",
+    "ruff",
+    "workers-py",
+    "workers-runtime-sdk",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests/unit"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["python_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S311", "S603", "S607"]
+"scripts/**" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src/friendfinder"]
