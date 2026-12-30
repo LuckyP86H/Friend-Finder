@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "friend-finder",
+  "main": "src/main.py",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["python_workers"],
+  "observability": { "enabled": true },
+  // Static files are served directly; only requests that match no file reach Python.
+  "assets": { "directory": "public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "friend-finder",
+      "database_id": "6703b1c1-4972-4749-bcb0-64049e5ec470",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Creating and joining circles: 30 per minute per client address.
+  // Checking whether a code exists gets its own, larger budget, so probing
+  // codes is limited without eating into a group's create/join allowance.
+  "ratelimits": [
+    { "name": "WRITE_LIMIT", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "READ_LIMIT", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
+  ],
+  // Required by `wrangler preview`. Previews get no database on purpose, so they cannot
+  // touch real circles.
+  "previews": {},
+}

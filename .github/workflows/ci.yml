@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    # Weekly: catches breakage from dependency drift even when nobody pushes.
+    - cron: "17 5 * * 1"
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci
+      - run: uv sync --locked
+
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+      - name: Worker packages match pylock.toml and the bundle builds
+        run: |
+          uv run pywrangler deploy --dry-run
+          git diff --exit-code pylock.toml
+
+      - name: Install browser for end-to-end tests
+        run: uv run playwright install --with-deps chromium
+
+      - run: uv run pytest tests/e2e --tracing=retain-on-failure
+
+      - name: Keep the Playwright traces when a test fails
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
+
+      # Shipped packages only: dev-tool advisories are left to Dependabot.
+      - name: Audit runtime dependencies
+        run: uv export --no-dev --no-emit-project | uvx pip-audit -r /dev/stdin --require-hashes --disable-pip
+
+      # Wrangler runs with the D1: Edit token in Workers Builds, so its tree
+      # is audited too, not just checked once by hand.
+      - run: npm audit

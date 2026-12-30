@@ -1,93 +1,96 @@
-# Friend Finder - Node and Express Servers
+# 🤝 Friend Finder
 
-## Overview
+Who in your group thinks like you? Create a **circle**, share its link, and everyone answers ten
+questions. You see who you match best, question by question where you differ, and a way to pair
+up the whole group.
 
-This app is aiming to build a compatibility-based "FriendFinder" application -- basically a dating app. This full-stack site will take in results from your users' surveys, then compare their answers with those from other users. It will then display the name and picture of the user with the best overall match.
+![Creating a circle, answering the survey and seeing matches and pairs](docs/demo.gif)
 
-## Preparation
+> Originally a 2019 bootcamp assignment (Node, Express and an in-memory array), rebuilt in 2026
+> in Python.
 
-* Check out [this demo version of the site](https://friend-finder-fsf.herokuapp.com/). Use this as a model for how we expect your assignment look and operate.
+## What it includes
 
-* Create a folder called `FriendFinder`. Inside the folder, organize your directories so it matches the following:
+- **Private circles** with an invite link. No accounts, real names or photos.
+- **Matches with reasons**: a percentage for each person and a side-by-side of your answers.
+- **Pair everyone up**: a split with low total disagreement, for buddy rotations (exact for even groups up to 12).
+- **Try it alone** against six made-up characters. Nothing is stored.
+- **Leave any time**, which deletes your answers. Circles expire after 180 days.
 
-```
-FriendFinder
-- .gitignore
-- app
-- data
-- friends.js
-- public
-- home.html
-- survey.html
-- routing
-- apiRoutes.js
-- htmlRoutes.js
-- node_modules
-- package.json
-- server.js
-```
+**Built with** FastAPI and Pydantic on [Cloudflare Python Workers](https://developers.cloudflare.com/workers/languages/python/),
+D1 (SQLite) for storage, and plain HTML, CSS and JavaScript with no front-end build.
 
-## Instructions
+## How to start
 
-1. The servey have 10 questions of your choosing. Each answer should be on a scale of 1 to 5 based on how much the user agrees or disagrees with a question.
+You need [uv](https://docs.astral.sh/uv/) and Node 24 or later.
 
-2. The file, `server.js`, should require the basic npm packages used in class: `express` and `path`.
-
-3. The file, `htmlRoutes.js`, should include two routes:
-
-    * A GET Route to `/survey` which should display the survey page.
-    * A default, catch-all route that leads to `home.html` which displays the home page.
-
-4. The file, `apiRoutes.js`, should contain two routes:
-
-    * A GET route with the url `/api/friends`. This will be used to display a JSON of all possible friends.
-    * A POST routes `/api/friends`. This will be used to handle incoming survey results. This route will also be used to handle the compatibility logic.
-
-5. The application data is saved inside of `app/data/friends.js` as an array of objects. Each of these objects should roughly follow the format below.
-
-```json
-{
-"name":"Ahmed",
-"photo":"https://media.licdn.com/mpr/mpr/shrinknp_400_400/p/6/005/064/1bd/3435aa3.jpg",
-"scores":[
-5,
-1,
-4,
-4,
-5,
-1,
-2,
-5,
-4,
-1
-]
-}
+```bash
+npm ci        # Wrangler
+uv sync       # Python and the dev tools
+npm run dev   # creates a local database, then serves http://localhost:8787
 ```
 
-6. Determine the user's most compatible friend using the following as a guide:
+Interactive API docs are at `/api/docs`.
 
-    * Convert each user's results into a simple array of numbers (ex: `[5, 1, 4, 4, 5, 1, 2, 5, 4, 1]`).
-    * With that done, compare the difference between current user's scores against those from other users, question by question. Add up the differences to calculate the `totalDifference`.
-    * Example:
-            - User 1: `[5, 1, 4, 4, 5, 1, 2, 5, 4, 1]`
-            - User 2: `[3, 2, 6, 4, 5, 1, 2, 5, 4, 1]`
-            - Total Difference: **2 + 1 + 2 =** **_5_**
-    * . **Remember** to use the absolute value of the differences. Put another way: no negative solutions! 
-        - The app should calculate both `5-3` and `3-5` as `2`, and so on.
-        - The closest match will be the user with the least amount of difference.
+## Checks
 
-7. Once the current user's most compatible friend is found, display the result as a modal pop-up.
-   
-   * The modal should display both the name and picture of the closest match.
+| Command                                  | What it covers                                              |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| `uv run pytest`                          | Matching logic and the API, against SQLite                   |
+| `uv run playwright install chromium`     | Once, before the next line                                   |
+| `uv run pytest tests/e2e`                | Real browser against the Python Worker and a local D1        |
+| `uv run ruff check . && uv run mypy`     | Lint and types                                               |
 
-- - -
+## How it works
 
-### Hosting on Heroku
+```
+browser ──► static files (public/)                  served by Cloudflare, no Python
+        └─► /api/* ──► FastAPI (src/friendfinder) ──► D1
+```
 
-Now that the backend of my applications is hosting though heroku. Please note that while **Heroku is free**, it will request credit card information if you have more than 5 applications at a time or are adding a database.
+| File                                                        | Job                                             |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| [`matching.py`](src/friendfinder/matching.py)               | Scoring and pairing. Pure functions, no I/O     |
+| [`api.py`](src/friendfinder/api.py)                         | Routes, tokens and limits                       |
+| [`database.py`](src/friendfinder/database.py)               | A two-method interface and its D1 version       |
+| [`schemas.py`](src/friendfinder/schemas.py)                 | Every input rule, as Pydantic types             |
 
-- Please see [Heroku’s Account Verification Information](https://devcenter.heroku.com/articles/account-verification) for more details.
-- See the [Supplemental Heroku Deployment Guide](../../03-Supplemental/HerokuGuide.md) for in-detail deployment instructions.
+Ideas worth a look if you are learning backend work in Python:
 
-- - - 
-&copy; Paul Xu June 2019
+- **Matching** keeps the original rule: add up the differences, question by question (the L1
+  distance). 100% means identical answers.
+- **Pairing** is dynamic programming over bitmasks: optimal for even groups of up to 12. Larger
+  groups use a greedy start improved by swapping partners, because a Worker has a small CPU
+  budget per request.
+- **The 50-member cap** is checked inside the `INSERT` statement, so two simultaneous joins
+  cannot both take the last place.
+- **Dependency injection** (`Depends`) lets tests swap D1 for SQLite without mocks of the API.
+
+## Privacy and limits
+
+- Anyone with a circle's link can join it, and members see each other's nicknames and answers.
+  Share the link only with the group.
+- Your private token stays in your browser's local storage; the database holds only its hash.
+  Clearing the browser loses access to your entry until the circle expires.
+- Creating and joining are limited to 30 requests per minute per address; checking a code, 120.
+
+## Deploy
+
+The D1 database is already named in [`wrangler.jsonc`](wrangler.jsonc). From your machine:
+
+```bash
+npx wrangler login
+npm run deploy    # applies migrations, then deploys
+```
+
+With **Workers Builds**: connect the repository to a Worker named `friend-finder`, set the deploy
+command to `npm run deploy` and the preview command to `npm run preview`, and check that the
+build's API token has the **D1: Edit** permission. Previews have no database, so only the home
+page and "try it alone" work there.
+
+To run your own copy, create a database with `npx wrangler d1 create friend-finder` and put its
+id in `wrangler.jsonc`.
+
+## Author
+
+Paul Xu

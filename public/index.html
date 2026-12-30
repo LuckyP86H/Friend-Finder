@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Ten questions, one private link: find who in your group thinks most like you." />
+    <title>Friend Finder</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header><a href="/">🤝 Friend Finder</a></header>
+    <main>
+      <noscript>Friend Finder needs JavaScript.</noscript>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section id="home" hidden>
+        <h1>Who in your group thinks like you?</h1>
+        <p>Answer ten questions. Share one private link. See who you match, where you differ, and how to pair everyone up.</p>
+        <form id="create">
+          <label for="circle-name">Name your circle</label>
+          <div class="row">
+            <input id="circle-name" name="name" maxlength="40" required placeholder="Platform team" />
+            <button>Create circle</button>
+          </div>
+        </form>
+        <p><button type="button" id="try" class="quiet">Or try it alone first</button></p>
+        <p class="muted">No account. No photos. Circles are deleted after 180 days.</p>
+      </section>
+
+      <section id="survey" hidden>
+        <h1 id="survey-title"></h1>
+        <p id="survey-note" class="muted"></p>
+        <form id="answers">
+          <div id="identity">
+            <label for="nickname">Nickname</label>
+            <input id="nickname" name="nickname" maxlength="24" autocomplete="nickname" />
+            <fieldset id="emoji"><legend>Pick an emoji</legend></fieldset>
+          </div>
+          <p class="muted">1 means strongly disagree, 5 means strongly agree.</p>
+          <div id="questions"></div>
+          <button id="submit">See my matches</button>
+        </form>
+      </section>
+
+      <section id="results" hidden>
+        <h1 id="results-title"></h1>
+        <div id="share" class="card">
+          <label for="link">Invite link</label>
+          <div class="row">
+            <input id="link" readonly />
+            <button type="button" id="copy">Copy</button>
+          </div>
+          <p id="copied" class="muted" role="status"></p>
+        </div>
+        <h2>Your matches</h2>
+        <p id="empty" class="muted" hidden>Nobody else has joined yet. Send the link, then refresh.</p>
+        <ol id="matches"></ol>
+        <div id="groups-block">
+          <h2>Pair everyone up</h2>
+          <p class="muted">A split with low total disagreement — exact for even groups up to 12 — handy for buddy or pairing rotations.</p>
+          <ul id="groups"></ul>
+        </div>
+        <p>
+          <button type="button" id="refresh">Refresh</button>
+          <button type="button" id="leave" class="quiet">Leave and delete my answers</button>
+          <button type="button" id="again" class="quiet" hidden>Answer again</button>
+        </p>
+      </section>
+    </main>
+    <footer>
+      <a href="/api/docs">API docs</a> · <a href="https://github.com/LuckyP86H/Friend-Finder">Source</a> · © Paul Xu
+    </footer>
+  </body>
+</html>
