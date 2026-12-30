@@ -58,3 +58,7 @@ jobs:
       # Shipped packages only: dev-tool advisories are left to Dependabot.
       - name: Audit runtime dependencies
         run: uv export --no-dev --no-emit-project | uvx pip-audit -r /dev/stdin --require-hashes --disable-pip
+
+      # Wrangler runs with the D1: Edit token in Workers Builds, so its tree
+      # is audited too, not just checked once by hand.
+      - run: npm audit

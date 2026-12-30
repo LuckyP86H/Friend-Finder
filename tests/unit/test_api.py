@@ -240,3 +240,18 @@ def test_checking_codes_is_rate_limited_separately(db: SQLiteDatabase) -> None:
     assert client.get("/api/circles/ABCDEFGHJK", headers=headers).status_code == 404
     assert client.get("/api/circles/ABCDEFGHJK", headers=headers).status_code == 429
     api.app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("path", ["", "/me"])
+def test_every_way_of_checking_a_code_is_read_limited(db: SQLiteDatabase, path: str) -> None:
+    limiter = Limiter(allow=0)
+    api.app.dependency_overrides[api.database] = lambda: db
+
+    async def with_env(scope, receive, send):  # type: ignore[no-untyped-def]
+        await api.app({**scope, "env": SimpleNamespace(READ_LIMIT=limiter)}, receive, send)
+
+    response = TestClient(with_env).get(
+        f"/api/circles/ABCDEFGHJK{path}", headers={"Authorization": "Bearer made-up"}
+    )
+    assert response.status_code == 429
+    api.app.dependency_overrides.clear()

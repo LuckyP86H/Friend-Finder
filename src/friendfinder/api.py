@@ -174,7 +174,7 @@ async def bearer(authorization: Annotated[str, Header()] = "") -> str:
 Token = Annotated[str, Depends(bearer)]
 
 
-@app.get("/api/circles/{code}/me")
+@app.get("/api/circles/{code}/me", dependencies=[Depends(read_rate_limit)])
 async def results(code: Code, token: Token, db: DB) -> schemas.Results:
     circle = await circle_or_404(db, code)
     rows = await db.all(
