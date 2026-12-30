@@ -5,7 +5,7 @@ description = "Private compatibility circles: a FastAPI app on Cloudflare Python
 authors = [{ name = "Paul Xu" }]
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = ["fastapi"]
+dependencies = ["fastapi", "workers-runtime-sdk"]
 
 [dependency-groups]
 dev = [
@@ -16,7 +16,6 @@ dev = [
     "pytest-playwright",
     "ruff",
     "workers-py",
-    "workers-runtime-sdk",
 ]
 
 [tool.pytest.ini_options]

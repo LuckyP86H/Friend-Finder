@@ -16,8 +16,11 @@
     },
   ],
   // Creating and joining circles: 30 per minute per client address.
+  // Checking whether a code exists gets its own, larger budget, so probing
+  // codes is limited without eating into a group's create/join allowance.
   "ratelimits": [
     { "name": "WRITE_LIMIT", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "READ_LIMIT", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
   ],
   // Required by `wrangler preview`. Previews get no database on purpose, so they cannot
   // touch real circles.

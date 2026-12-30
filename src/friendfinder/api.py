@@ -16,7 +16,7 @@ from .questions import QUESTIONS
 MAX_MEMBERS = 50
 CIRCLE_LIFETIME_DAYS = 180
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to misread
-CODE_LENGTH = 8
+CODE_LENGTH = 10  # 50 bits: guessing a live circle stays infeasible
 
 app = FastAPI(
     title="Friend Finder",
@@ -45,14 +45,23 @@ async def database(request: Request) -> Database:
     return D1Database(binding)
 
 
-async def rate_limit(request: Request) -> None:
-    """Uses the Workers rate limiting binding, keyed by client address."""
-    limiter = getattr(request.scope.get("env"), "WRITE_LIMIT", None)
+async def _rate_limit(request: Request, binding: str) -> None:
+    """Uses a Workers rate limiting binding, keyed by client address."""
+    limiter = getattr(request.scope.get("env"), binding, None)
     if limiter is None:
         return
     client = request.headers.get("cf-connecting-ip", "local")
     if not (await limiter.limit(key=client)).success:
         raise HTTPException(429, "Too many requests. Try again in a minute.")
+
+
+async def rate_limit(request: Request) -> None:
+    await _rate_limit(request, "WRITE_LIMIT")
+
+
+async def read_rate_limit(request: Request) -> None:
+    # Separate budget: probing codes must not eat the create/join allowance.
+    await _rate_limit(request, "READ_LIMIT")
 
 
 DB = Annotated[Database, Depends(database)]
@@ -72,6 +81,13 @@ def decode(answers: str) -> tuple[int, ...]:
 
 
 async def circle_or_404(db: Database, code: str) -> Row:
+    # Expiry is enforced on access, not only swept when a new circle is created:
+    # an old circle must stop working even if nobody creates another one.
+    await db.run(
+        "DELETE FROM circles WHERE code = ?1 AND created_at < datetime('now', ?2)",
+        code,
+        f"-{CIRCLE_LIFETIME_DAYS} days",
+    )
     rows = await db.all("SELECT name FROM circles WHERE code = ?1", code)
     if not rows:
         raise HTTPException(404, "No circle has that code.")
@@ -105,12 +121,17 @@ async def create_circle(body: schemas.NewCircle, db: DB) -> schemas.CircleCreate
         "DELETE FROM circles WHERE created_at < datetime('now', ?1)",
         f"-{CIRCLE_LIFETIME_DAYS} days",
     )
-    code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
-    await db.run("INSERT INTO circles (code, name) VALUES (?1, ?2)", code, body.name)
-    return schemas.CircleCreated(code=code)
+    for _ in range(5):
+        code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+        try:
+            await db.run("INSERT INTO circles (code, name) VALUES (?1, ?2)", code, body.name)
+        except Conflict:
+            continue  # astronomically unlikely, but a collision is not a 500
+        return schemas.CircleCreated(code=code)
+    raise HTTPException(503, "Could not create a circle. Try again.")
 
 
-@app.get("/api/circles/{code}")
+@app.get("/api/circles/{code}", dependencies=[Depends(read_rate_limit)])
 async def read_circle(code: Code, db: DB) -> schemas.Circle:
     """What anyone with the link may see before joining: no names, only a head count."""
     circle = await circle_or_404(db, code)

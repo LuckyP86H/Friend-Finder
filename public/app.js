@@ -3,6 +3,14 @@ const $ = (id) => document.getElementById(id);
 const code = new URLSearchParams(location.search).get("c")?.toUpperCase() ?? null;
 const tokenKey = `friend-finder:${code}`;
 let survey;
+let joinedToken = null;
+
+// Storage can throw (private mode, quota, blocked cookies); the app must not.
+const store = {
+  get: () => { try { return localStorage.getItem(tokenKey); } catch { return null; } },
+  set: (value) => { try { localStorage.setItem(tokenKey, value); } catch { /* reload loses it */ } },
+  remove: () => { try { localStorage.removeItem(tokenKey); } catch { /* nothing to do */ } },
+};
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -24,6 +32,10 @@ async function api(path, { method = "GET", body, token } = {}) {
 function show(id) {
   for (const section of document.querySelectorAll("section")) section.hidden = section.id !== id;
   window.scrollTo(0, 0);
+  // Move focus to the new heading so keyboard/screen-reader users land on it
+  // instead of <body> when the focused button's section is hidden.
+  const heading = $(id).querySelector("h1");
+  if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
 
 function fail(error) {
@@ -122,11 +134,11 @@ function showResults({ title, matches, mine, groups }) {
   show("results");
 }
 
-async function showCircle() {
-  const token = localStorage.getItem(tokenKey);
+async function showCircle(knownToken) {
+  const token = knownToken ?? store.get();
   if (!token) return false;
   try {
-    const data = await api(`/api/circles/${code}/me`, { token });
+    const data = await api(`/api/circles/${encodeURIComponent(code)}/me`, { token });
     showResults({
       title: `${data.circle}: hello, ${data.me.emoji} ${data.me.nickname}`,
       matches: data.matches,
@@ -135,8 +147,11 @@ async function showCircle() {
     });
     return true;
   } catch (error) {
-    if (error.status !== 401) throw error;
-    localStorage.removeItem(tokenKey);
+    // 401: token no longer a member. 404: circle expired or was deleted.
+    // Either way the stored token is dead; fall back to the join screen.
+    if (error.status !== 401 && error.status !== 404) throw error;
+    store.remove();
+    joinedToken = null;
     return false;
   }
 }
@@ -155,10 +170,18 @@ async function submit() {
     showResults({ title: "Your made-up matches", matches, mine: answers });
     return;
   }
-  const body = { nickname: form.get("nickname"), emoji: form.get("emoji"), answers };
-  const { token } = await api(`/api/circles/${code}/members`, { method: "POST", body });
-  localStorage.setItem(tokenKey, token);
-  await showCircle();
+  if (!joinedToken) {
+    const body = { nickname: form.get("nickname"), emoji: form.get("emoji"), answers };
+    const { token } = await api(`/api/circles/${encodeURIComponent(code)}/members`, {
+      method: "POST",
+      body,
+    });
+    joinedToken = token;
+    store.set(token);
+  }
+  // If loading results fails after a successful join, resubmitting retries
+  // the load with the token we already hold instead of joining twice (409).
+  if (!(await showCircle(joinedToken))) await joinScreen();
 }
 
 async function joinScreen() {
@@ -195,7 +218,12 @@ $("try").addEventListener(
 );
 $("answers").addEventListener("submit", guard($("submit"), submit));
 $("again").addEventListener("click", () => show("survey"));
-$("refresh").addEventListener("click", guard($("refresh"), showCircle));
+$("refresh").addEventListener(
+  "click",
+  guard($("refresh"), async () => {
+    if (!(await showCircle())) await joinScreen();
+  }),
+);
 $("copy").addEventListener(
   "click",
   guard($("copy"), async () => {
@@ -207,8 +235,12 @@ $("leave").addEventListener(
   "click",
   guard($("leave"), async () => {
     if (!confirm("Delete your answers from this circle?")) return;
-    await api(`/api/circles/${code}/me`, { method: "DELETE", token: localStorage.getItem(tokenKey) });
-    localStorage.removeItem(tokenKey);
+    await api(`/api/circles/${encodeURIComponent(code)}/me`, {
+      method: "DELETE",
+      token: store.get(),
+    });
+    store.remove();
+    joinedToken = null;
     location.reload();
   }),
 );

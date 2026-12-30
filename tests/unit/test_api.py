@@ -42,6 +42,7 @@ def db() -> SQLiteDatabase:
 def client(db: SQLiteDatabase) -> Iterator[TestClient]:
     api.app.dependency_overrides[api.database] = lambda: db
     api.app.dependency_overrides[api.rate_limit] = lambda: None
+    api.app.dependency_overrides[api.read_rate_limit] = lambda: None
     yield TestClient(api.app)
     api.app.dependency_overrides.clear()
 
@@ -150,7 +151,7 @@ def test_bad_input_is_rejected(client: TestClient, change: dict[str, object]) ->
 
 
 def test_unknown_and_malformed_codes(client: TestClient) -> None:
-    assert client.get("/api/circles/ABCDEFGH").status_code == 404
+    assert client.get("/api/circles/ABCDEFGHJK").status_code == 404
     assert client.get("/api/circles/nope").status_code == 422
 
 
@@ -202,4 +203,40 @@ def test_without_a_database_the_api_says_so() -> None:
     async def with_env(scope, receive, send):  # type: ignore[no-untyped-def]
         await api.app({**scope, "env": SimpleNamespace()}, receive, send)
 
-    assert TestClient(with_env).get("/api/circles/ABCDEFGH").status_code == 503
+    assert TestClient(with_env).get("/api/circles/ABCDEFGHJK").status_code == 503
+
+
+def test_expired_circle_stops_working_without_a_new_circle(
+    client: TestClient, db: SQLiteDatabase
+) -> None:
+    old = new_circle(client)
+    token = join(client, old, "Ana")
+    db.db.execute("UPDATE circles SET created_at = datetime('now', '-181 days')")
+    # No new circle is created: access itself must enforce the 180 days.
+    assert client.get(f"/api/circles/{old}").status_code == 404
+    assert client.get(f"/api/circles/{old}/me", headers=auth(token)).status_code == 404
+    assert db.db.execute("SELECT COUNT(*) FROM members").fetchone()[0] == 0
+
+
+def test_create_retries_when_a_code_collides(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    existing = new_circle(client)
+    draws = iter(existing + "ZZZZZZZZZZ")
+    monkeypatch.setattr(api.secrets, "choice", lambda alphabet: next(draws))
+    created = new_circle(client)
+    assert created == "ZZZZZZZZZZ" != existing
+
+
+def test_checking_codes_is_rate_limited_separately(db: SQLiteDatabase) -> None:
+    limiter = Limiter(allow=1)
+    api.app.dependency_overrides[api.database] = lambda: db
+
+    async def with_env(scope, receive, send):  # type: ignore[no-untyped-def]
+        await api.app({**scope, "env": SimpleNamespace(READ_LIMIT=limiter)}, receive, send)
+
+    client = TestClient(with_env)
+    headers = {"cf-connecting-ip": "203.0.113.7"}
+    assert client.get("/api/circles/ABCDEFGHJK", headers=headers).status_code == 404
+    assert client.get("/api/circles/ABCDEFGHJK", headers=headers).status_code == 429
+    api.app.dependency_overrides.clear()

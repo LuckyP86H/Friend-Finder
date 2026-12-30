@@ -110,7 +110,7 @@ def test_try_it_alone(open_page: OpenPage) -> None:
 
 
 def test_unknown_circle(open_page: OpenPage) -> None:
-    page = open_page("/?c=ZZZZZZZZ")
+    page = open_page("/?c=ZZZZZZZZZZ")
     expect(page.get_by_role("alert")).to_have_text("No circle has that code.")
 
 

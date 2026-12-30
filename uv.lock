@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -164,6 +164,7 @@ version = "2.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "workers-runtime-sdk" },
 ]
 
 [package.dev-dependencies]
@@ -175,11 +176,13 @@ dev = [
     { name = "pytest-playwright" },
     { name = "ruff" },
     { name = "workers-py" },
-    { name = "workers-runtime-sdk" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fastapi" }]
+requires-dist = [
+    { name = "fastapi" },
+    { name = "workers-runtime-sdk" },
+]
 
 [package.metadata.requires-dev]
 dev = [
@@ -190,7 +193,6 @@ dev = [
     { name = "pytest-playwright" },
     { name = "ruff" },
     { name = "workers-py" },
-    { name = "workers-runtime-sdk" },
 ]
 
 [[package]]

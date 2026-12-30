@@ -13,7 +13,7 @@ up the whole group.
 
 - **Private circles** with an invite link. No accounts, real names or photos.
 - **Matches with reasons**: a percentage for each person and a side-by-side of your answers.
-- **Pair everyone up**: the split with the least total disagreement, for buddy rotations.
+- **Pair everyone up**: a split with low total disagreement, for buddy rotations (exact for even groups up to 12).
 - **Try it alone** against six made-up characters. Nothing is stored.
 - **Leave any time**, which deletes your answers. Circles expire after 180 days.
 
@@ -72,7 +72,7 @@ Ideas worth a look if you are learning backend work in Python:
   Share the link only with the group.
 - Your private token stays in your browser's local storage; the database holds only its hash.
   Clearing the browser loses access to your entry until the circle expires.
-- Creating and joining are limited to 30 requests per minute per address.
+- Creating and joining are limited to 30 requests per minute per address; checking a code, 120.
 
 ## Deploy
 

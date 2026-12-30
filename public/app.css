@@ -54,3 +54,4 @@ table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { text-align: left; padding: 0.35rem; border-top: 1px solid var(--line); vertical-align: top; }
 td + td, th + th { text-align: center; width: 4rem; }
 tr.apart { font-weight: 700; }
+h1, li, td { overflow-wrap: anywhere; }
