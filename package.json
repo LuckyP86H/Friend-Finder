@@ -12,5 +12,8 @@
     "dev": "wrangler d1 migrations apply DB --local && uv run pywrangler dev",
     "deploy": "wrangler d1 migrations apply DB --remote && uv run pywrangler deploy",
     "preview": "uv run pywrangler preview"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
